@@ -91,3 +91,25 @@ python3 tools/devices/device_type_inventory.py \
 The generator also checks every profile/device enum in the pinned zigpy wheel. A separate comparison with zigpy commit `c6836d5e2960f04e0c189faa733517400234f94a` found the same 55 HA, 13 Light Link and 7 Green Power identifiers. Current ZHA consumes these profile-qualified enums and separately defines product-specific matches. Its IKEA CCT matcher explicitly declares a common-profile endpoint with the legacy ZLL colour-temperature device ID. Product assignments in a manufacturer-specific profile stay scoped to that profile. The two observed ZLL descriptors `0x1000` and `0xe15e` lack a corresponding device entry in the ZLL type table. Code `0x1000` does identify a commissioning *cluster*. For unindexed observations under the common profile, the report distinguishes explicitly reserved HA 1.2 ranges from other unassigned numbers and keeps the exact upstream source paths. [zigpy profile enums](https://github.com/zigpy/zigpy/tree/c6836d5e2960f04e0c189faa733517400234f94a/zigpy/profiles) · [ZHA light type matches](https://github.com/zigpy/zha/blob/2da1a5b5676158ac7b603ce6b9f42641cb90e7a0/zha/application/platforms/light/const.py) · [IKEA ZHA quirk](https://github.com/zigpy/zha-device-handlers/blob/b07fa76876e081d48744968f9fb806e7f1fee0ee/zhaquirks/ikea/cctlightzha.py) · [ZLL device table](https://www.silabs.com/documents/public/user-guides/ug103-09-fundamentals-zll.pdf)
 
 The [specialist profile and unindexed fingerprint review](SPECIALIST_PROFILES.md) lists the first wire exchange for each specialist profile and traces all 31 observed unindexed profile/device pairs to their original selectors.
+
+## Device parameters
+
+`crates/zigbee-devices/profiles/parameters.json` lists every value of a device that can be set or read, for every model the three sources describe. Each parameter names its wire address (ZCL attribute, ZCL command or Tuya datapoint), the rule from a value to the wire (linear, or a lookup table), its range or choices, and the sources that describe it. `zigbee_devices::parameters` reads it and builds the write and read requests; it sends nothing.
+
+The intakes learn the wire rule by running each source's own converter on probe values, in a sandbox with no network and no radio. Zigbee2MQTT converters run against a recording stand-in device. deCONZ write and parse expressions run in a bare `node:vm` context. ZHA quirks are imported as ZHA imports them, and their datapoint converters are called directly. A rule is kept only when every probe fits it; anything else is recorded with the reason it was refused. Zigbee2MQTT and deCONZ rules are also checked against the source's own report path, which must turn the wire value back into the probed value.
+
+Sources are merged per device and wire address. Agreement between two sources marks a parameter corroborated. Different rules in the same unit mark a conflict, and that parameter is read-only. Where two sources with the same rule allow different ranges, only the range both allow is accepted.
+
+Use the revisions in [parameters.lock.json](parameters.lock.json). Build the converters checkout as for `z2m.mjs`, and install zha-quirks from its checkout (its own `zha` and `zigpy` come with it) in a Python environment. Then, with no network:
+
+```sh
+node tools/devices/z2m.mjs "$Z2M_CHECKOUT" > z2m.jsonl
+node tools/devices/z2m_parameters.mjs "$Z2M_CHECKOUT" > z2m-parameters.jsonl
+node tools/devices/deconz_parameters.mjs "$DECONZ_CHECKOUT" > deconz-parameters.jsonl
+python3 -I tools/devices/zha_parameters.py > zha-parameters.jsonl
+python3 tools/devices/parameters.py --z2m z2m.jsonl --z2m-parameters z2m-parameters.jsonl \
+    --deconz deconz-parameters.jsonl --zha zha-parameters.jsonl --zha-revision "$(git -C "$ZHA_CHECKOUT" rev-parse HEAD)" \
+    --output crates/zigbee-devices/profiles/parameters.json --report tools/devices/PARAMETERS-COVERAGE.md
+```
+
+The table keeps one record per line, so a regeneration's diff shows each parameter that changed. [PARAMETERS-COVERAGE.md](PARAMETERS-COVERAGE.md) counts what was mapped and why the rest was refused.
