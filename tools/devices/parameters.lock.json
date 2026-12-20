@@ -1,0 +1,30 @@
+[
+  {
+    "source": "z2m",
+    "repository": "https://github.com/Koenkk/zigbee-herdsman-converters",
+    "revision": "fd62d6d770f4319ac5b266b01b2b89844831d0ee",
+    "license": "MIT",
+    "inputs": {
+      "z2m.jsonl": "92eadebf7573ccf29877889f895c127e5fea703a8b77a5c754227a72d90558ed",
+      "z2m-parameters.jsonl": "7d6cd74fe524dbaf55b47733500af58ab5694a57dd32784d89c67c8023053fae"
+    }
+  },
+  {
+    "source": "zha",
+    "repository": "https://github.com/zigpy/zha-device-handlers",
+    "revision": "e8729f67bce19422e890f5df0a19ecb65f721892",
+    "license": "Apache-2.0",
+    "inputs": {
+      "zha-parameters.jsonl": "bd62ea0b09eb49ecb8901469a1dc9b0b6ad9a7ada3c7c0e7608d26fc42fd2834"
+    }
+  },
+  {
+    "source": "deconz",
+    "repository": "https://github.com/dresden-elektronik/deconz-rest-plugin",
+    "revision": "23fcd7679c5e7d04a537e6d82621f6fb3808e3ad",
+    "license": "BSD-3-Clause",
+    "inputs": {
+      "deconz-parameters.jsonl": "d6169715883d7ad21e50a246b1ca03911e3a744be1a503ba30aab821acd6d0ec"
+    }
+  }
+]

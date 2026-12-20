@@ -12,6 +12,7 @@ pub mod measurement;
 pub mod metering;
 pub mod ota;
 pub mod outlet;
+pub mod parameters;
 pub mod settings;
 pub mod standard_controls;
 pub mod tuya;
